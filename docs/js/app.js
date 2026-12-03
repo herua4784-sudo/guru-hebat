@@ -509,11 +509,19 @@
       toast(`${yearLabel(row)} menjadi tahun aktif.`);
     };
     const label = TABS.find((t) => t[0] === tab)[1];
+    const exportSiswa = () => {
+      const kelasName = kelas ? (v.kelas.get(kelas) || {}).nama_kelas : '';
+      const rows = filtered.map((s) => ({ ...s, kelas: (v.kelas.get(v.kelasOf.get(s.id_siswa)) || {}).nama_kelas || '' }));
+      const stamp = Teaching.ymd(new Date());
+      saveBook(Importer.siswaBook(XLSX, rows), `data-siswa${kelasName ? `-${kelasName.replace(/[^\w-]+/g, '-')}` : ''}-${stamp}.xlsx`, toast);
+      if (!DEMO_BUILD) toast(`${num(rows.length)} siswa diexport.`);
+    };
     return html`<div className="page">
       <header className="page-head"><div><p className="eyebrow">Data Master</p><h1>${label}</h1></div>
         <div className="head-actions">
           <button className="btn ghost" onClick=${() => saveBook(Importer.template(XLSX, tab), `template-${tab}.xlsx`, toast)}><${Icon} name="down"/>Download Template</button>
           <button className="btn ghost" onClick=${() => openImport(tab)}><${Icon} name="upload"/>Import</button>
+          ${tab === 'siswa' ? html`<button className="btn ghost" disabled=${!filtered.length} title=${q || kelas ? 'Export siswa sesuai saringan' : 'Export semua siswa'} onClick=${exportSiswa}><${Icon} name="down"/>Export${q || kelas ? ` (${num(filtered.length)})` : ''}</button>` : null}
           <button className="btn primary" onClick=${() => setForm({ row: null })}><${Icon} name="plus"/>Tambah</button>
         </div></header>
       <nav className="tabs" aria-label="Jenis data">${TABS.map(([id, l]) => html`<button key=${id} className=${id === tab ? 'on' : ''} aria-current=${id === tab ? 'page' : undefined} onClick=${() => setTab(id)}>${l}</button>`)}</nav>

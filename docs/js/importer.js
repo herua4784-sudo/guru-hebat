@@ -616,6 +616,26 @@
     return wb;
   }
 
+  /** Export siswa dengan kolom yang sama seperti template import, supaya bisa diimport kembali.
+      rows: [{nisn, nis, nama, jk, kelas, status}] */
+  function siswaBook(XLSX, rows) {
+    const cols = KINDS.siswa.cols.map((c) => c.label);
+    const sorted = rows.slice().sort((a, b) => String(a.kelas).localeCompare(String(b.kelas), 'id', { numeric: true }) || String(a.nama).localeCompare(String(b.nama), 'id'));
+    const ws = XLSX.utils.aoa_to_sheet([cols, ...sorted.map((r) => cols.map((c) => (r[c] === undefined || r[c] === null ? '' : String(r[c]))))]);
+    KINDS.siswa.cols.forEach((c, col) => {
+      if (!c.text) return;
+      for (let r = 1; r <= sorted.length; r += 1) {
+        const ref = XLSX.utils.encode_cell({ r, c: col });
+        if (ws[ref]) { ws[ref].t = 's'; ws[ref].z = '@'; }
+      }
+    });
+    ws['!cols'] = [{ wch: 14 }, { wch: 10 }, { wch: 32 }, { wch: 5 }, { wch: 10 }, { wch: 10 }];
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(sorted.length, 1), c: cols.length - 1 } }) };
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Siswa');
+    return wb;
+  }
+
   function problemBook(XLSX, analysis) {
     const rows = [['Sheet', 'Baris di file', 'Data', 'Alasan']];
     analysis.parts.forEach((p) => p.rows.filter((r) => r.status === 'masalah' || (r.status === 'cek' && !r.saved)).forEach((r) => {
@@ -629,7 +649,7 @@
   }
 
   root.GM.Importer = {
-    KINDS, ORDER, MAX_SIZE, readBook, readParts, analyze, template, problemBook,
+    KINDS, ORDER, MAX_SIZE, readBook, readParts, analyze, template, problemBook, siswaBook,
     normDate, normTime, normHari, normSemester, normJk, findClash, describeJadwal, fold, text, guessTingkat, activeYear, yearLabel,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
